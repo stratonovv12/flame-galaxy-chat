@@ -221,7 +221,7 @@ export function TTTGameOverlay({
 
   if (!state) {
     return (
-      <div className="fixed inset-0 z-[95] bg-black/70 flex items-end sm:items-center justify-center animate-fade-in" onClick={onClose}>
+      <div data-dock-obstruction="true" className="fixed inset-0 z-[95] overlay-surface flex items-end sm:items-center justify-center animate-fade-in" onClick={onClose}>
         <GlassCard className="w-full sm:max-w-md m-0 sm:m-4 rounded-t-2xl sm:rounded-2xl p-6 text-center" onClick={e => e.stopPropagation()}>
           <p className="text-muted-foreground">…</p>
         </GlassCard>
@@ -257,7 +257,8 @@ export function TTTGameOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[95] bg-black/70 flex items-end sm:items-center justify-center animate-fade-in"
+      data-dock-obstruction="true"
+      className="fixed inset-0 z-[95] overlay-surface flex items-end sm:items-center justify-center animate-fade-in"
       onClick={onClose}
     >
       <div

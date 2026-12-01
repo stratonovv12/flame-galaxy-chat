@@ -8,3 +8,7 @@
 - Subscribe to post deletions in feed, profile and shared-post views so administrator moderation propagates without a reload.
 - Scope mini-app message bridges to their own iframe window and sandbox generated code without same-origin access to account storage.
 - Lovable hosting supplies SPA fallback automatically; `vercel.json` is only for compatibility if exported to Vercel.
+- Keep dock visibility in the shell, combining conversation routes, visible overlay markers and manual gesture state; hidden navigation must not reserve conversation space.
+- Use the shared auto-sizing textarea for chat prompts and theme tokens via the root theme provider; this keeps keyboard layouts and both themes consistent.
+- Store versioned multi-file Workshop snapshots in existing mini-app content, with legacy HTML support; compile native modules in the sandbox for both editing previews and launches without changing database tables.
+- Use manifest-only installability and padded local app icons; retain the existing messaging worker without adding offline app-shell caching.

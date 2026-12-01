@@ -10,8 +10,7 @@ import { Boxes, Plus, Play, Pencil, Trash2, ArrowLeft, Globe, Hash, Sparkles, Ey
 import { toast } from "@/hooks/use-toast";
 import { FigurinesView } from "@/components/views/FigurinesView";
 import { uploadToMedia } from "@/lib/uploads";
-import flameLogoAsset from "@/assets/flame-mark.png.asset.json";
-const flameLogo = flameLogoAsset.url;
+const flameLogo = "/favicon.png?v=5";
 import { FlameBadge } from "@/components/ui/FlameBadge";
 import { readProject, editProjectFile, validateProject, projectPreview } from "@/lib/workshop-project";
 import { Button } from "@/components/ui/button";
@@ -69,7 +68,6 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
   const currentProject = readProject(editing?.content || DEFAULT_HTML);
   const preview = projectPreview(editing?.content || DEFAULT_HTML);
   const selectedFile = activeFile in currentProject.files ? activeFile : "index.html";
-  useEffect(() => () => aiAbort.current?.abort(), []);
   // Per-tab full screen: the currently expanded workshop panel (null = normal layout)
   const [panelFull, setPanelFull] = useState<null | "files" | "editor" | "preview" | "ai">(null);
 
@@ -107,7 +105,6 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
     setAiBusy(true);
     const controller = new AbortController();
     aiAbort.current = controller;
-    const timeout = setTimeout(() => controller.abort(), 180000);
     try {
       const currentCode = editing.content || DEFAULT_HTML;
       const { data: { session } } = await supabase.auth.getSession();
@@ -129,7 +126,10 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
           ],
         }),
       });
-      if (!res.ok || !res.body) throw new Error(`AI error ${res.status}`);
+      if (!res.ok || !res.body) {
+        const error = await res.json().catch(() => null);
+        throw new Error(error?.error || `AI error ${res.status}`);
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let full = "";
@@ -145,11 +145,12 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
           if (!line.startsWith("data:")) continue;
           const data = line.slice(5).trim();
           if (data === "[DONE]") continue;
-          try {
-            const json = JSON.parse(data);
-            const delta = json.choices?.[0]?.delta?.content || "";
-            if (delta) full += delta;
-          } catch { /* ignore */ }
+          let json;
+          try { json = JSON.parse(data); } catch { continue; }
+          if (json.error) throw new Error(json.error.message || "AI stream failed");
+          if (json.choices?.[0]?.finish_reason === "length") throw new Error("Project response exceeded the current output limit; narrow the update request. Your source is preserved.");
+          const delta = json.choices?.[0]?.delta?.content || "";
+          if (delta) full += delta;
         }
       }
       const lastLine = buffer.trim();
@@ -170,7 +171,6 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
       toast({ title: t("workshopError"), description: e.message, variant: "destructive" });
     } finally {
       setAiBusy(false);
-      clearTimeout(timeout);
       aiAbort.current = null;
     }
   };
@@ -376,6 +376,7 @@ export function MiniAppsView({ open, onOpenChange, embedded = false }: Props) {
                 <FlameButton onClick={runAI} disabled={aiBusy || !aiPrompt.trim()} size="sm" className="w-full">
                   {aiBusy ? t("workshopGenerating") : t("workshopGenerate")}
                 </FlameButton>
+                {aiBusy && <Button variant="outline" size="sm" className="w-full" onClick={() => aiAbort.current?.abort()}>{t("cancel")}</Button>}
                 {currentProject.plan.length > 0 && <div className="text-sm space-y-2"><h4 className="font-semibold">{t("workshopPlan")}</h4><ol className="list-decimal pl-5 space-y-1">{currentProject.plan.map((step, index) => <li key={index}>{step}</li>)}</ol></div>}
               </div>
             ))}

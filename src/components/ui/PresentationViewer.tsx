@@ -50,7 +50,7 @@ export function PresentationViewer({ doc, open, onOpenChange }: Props) {
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] bg-background/98 backdrop-blur-xl flex flex-col animate-fade-in">
+    <div data-dock-obstruction="true" className="fixed inset-0 z-[300] bg-background backdrop-blur-xl flex flex-col animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 shrink-0">
         <p className="text-xs text-muted-foreground">{index + 1} / {slides.length}</p>
         <div className="flex items-center gap-1">

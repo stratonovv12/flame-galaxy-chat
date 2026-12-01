@@ -16,8 +16,7 @@ import { TextExpander } from "@/components/ui/TextExpander";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
-import flameLogoAsset from "@/assets/flame-mark.png.asset.json";
-const flameLogo = flameLogoAsset.url;
+const flameLogo = "/favicon.png?v=5";
 
 const mdComponents = {
   code({ inline, className, children, ...props }: any) {

@@ -1,5 +1,4 @@
-import flameLogoAsset from "@/assets/flame-mark.png.asset.json";
-const flameLogo = flameLogoAsset.url;
+const flameLogo = "/favicon.png?v=5";
 import { BadgeCheck } from "lucide-react";
 
 interface Props {

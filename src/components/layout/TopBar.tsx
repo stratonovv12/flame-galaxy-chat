@@ -5,8 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
-import flameLogoAsset from "@/assets/flame-mark.png.asset.json";
-const flameLogo = flameLogoAsset.url;
+const flameLogo = "/favicon.png?v=5";
 
 interface TopBarProps {
   searchQuery: string;

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { WORKSHOP_PROMPT } from "./workshop-prompt.ts";
+import { streamWorkshop } from "./workshop-stream.ts";
+import { GatewayError } from "npm:@lovable.dev/ai-gateway@0.1.19";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -137,6 +138,8 @@ serve(async (req) => {
     const validatedMessages = messages as Array<{ role: string; content: string }>;
     const validatedImages = (images as string[] | undefined) || [];
 
+    if (mode === "workshop") return await streamWorkshop(validatedMessages, userLang, corsHeaders);
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("Server configuration error");
 
@@ -216,12 +219,11 @@ Rules:
           : `\n\nLong-term memory about the user (use naturally, don't recite it as a list unless asked):\n- ${memoryFacts.join("\n- ")}`)
       : "";
 
-    const systemMessage = { role: "system", content: mode === "workshop" ? WORKSHOP_PROMPT + `\nSelected app language: ${userLang}.` : systemPrompt + memoryBlock };
+    const systemMessage = { role: "system", content: systemPrompt + memoryBlock };
 
     const finalMessages: Array<{ role: string; content: unknown }> = [systemMessage];
 
     for (const msg of validatedMessages) {
-      if (mode === "workshop" && msg.role === "system") continue;
       if (msg.role === "user" && validatedImages.length > 0 && msg === validatedMessages[validatedMessages.length - 1]) {
         const content: Array<{ type: string; text?: string; image_url?: { url: string } }> = [{ type: "text", text: msg.content }];
         for (const img of validatedImages) {
@@ -243,7 +245,6 @@ Rules:
         model: validatedImages.length > 0 ? "google/gemini-2.5-flash" : "google/gemini-3-flash-preview",
         messages: finalMessages,
         stream: true,
-        ...(mode === "workshop" ? { max_tokens: 24000 } : {}),
       }),
     });
 
@@ -258,6 +259,10 @@ Rules:
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (error) {
+    if (error instanceof GatewayError) {
+      console.error("Workshop gateway failure", { code: error.code, outcome: error.outcome, ids: error.ids });
+      return new Response(JSON.stringify({ error: error.httpStatus === 402 ? "AI credits required" : "AI request could not complete", code: error.code }), { status: error.httpStatus ?? 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     console.error("FLAME AI error:", error);
     return new Response(JSON.stringify({ error: "An unexpected error occurred" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
